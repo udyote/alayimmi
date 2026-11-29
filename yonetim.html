@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="tr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Alayım mı? Yönetim</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;background:#F5F5F7;color:#1D1D1F}
+header{background:#fff;border-bottom:1px solid #E8E8ED;padding:14px 24px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+header img{width:32px;height:32px;border-radius:8px}
+header h1{font-size:18px;margin:0;flex:1}
+header .me{font-size:13px;color:#6E6E73}
+button{font:inherit;border:0;border-radius:10px;padding:8px 14px;font-weight:600;cursor:pointer}
+.b-accent{background:#FF6B3D;color:#fff}.b-ghost{background:#F5F5F7;color:#1D1D1F}.b-red{background:#FF3B30;color:#fff}.b-dark{background:#1D1D1F;color:#fff}
+button:disabled{opacity:.5;cursor:default}
+main{max-width:1000px;margin:0 auto;padding:24px}
+.login{max-width:380px;margin:80px auto;background:#fff;border-radius:18px;padding:28px;box-shadow:0 4px 20px rgba(0,0,0,.06)}
+.login input{width:100%;padding:12px;border-radius:10px;border:1px solid #E8E8ED;font-size:16px;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:#fff;border-radius:14px;padding:14px;border:1px solid #E8E8ED}
+.stat b{display:block;font-size:26px}.stat span{font-size:12px;color:#6E6E73}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tabs button.on{background:#FF6B3D;color:#fff}
+.card{background:#fff;border-radius:16px;border:1px solid #E8E8ED;padding:16px;margin-bottom:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:10px;background:#F5F5F7;color:#6E6E73}
+.pill.red{background:#FFE5E3;color:#FF3B30}.pill.purple{background:#F5E9FB;color:#AF52DE}
+.content{margin:12px 0;padding:12px;background:#FAFAFB;border-radius:12px;font-size:15px;line-height:1.4;white-space:pre-wrap}
+.imgs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.imgs img{width:140px;height:140px;object-fit:cover;border-radius:10px;background:#eee}
+.reports{font-size:13px;color:#6E6E73;margin:8px 0}
+.reports div{padding:3px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.muted{color:#6E6E73;font-size:14px}
+.err{color:#FF3B30;font-size:14px}
+.empty{text-align:center;padding:60px;color:#6E6E73}
+</style>
+</head><body>
+<header><img src="icon.png" alt=""><h1>Alayım mı? Yönetim</h1><span class="me" id="me"></span><button class="b-ghost" id="out" hidden>Çıkış</button></header>
+<main id="app"><div class="empty">Yükleniyor…</div></main>
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const sb = createClient("https://xgrqowucwzlatrcvewuz.supabase.co", "sb_publishable_JtvCCyUYJZntZtMRt9tZkw_1Lhwt57e", { auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true } });
+const app = document.getElementById("app");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const REASON = { spam: "Spam veya yanıltıcı", taciz: "Taciz veya zorbalık", nefret: "Nefret söylemi", cinsel: "Cinsel içerik", siddet: "Şiddet veya tehdit", dolandiricilik: "Dolandırıcılık", telif: "Telif / kişilik hakkı", diger: "Diğer" };
+const TYPE = { poll: "Anket", comment: "Yorum", user: "Kullanıcı", group: "Grup" };
+let status = "open";
+
+function loginView(msg = "") {
+  app.innerHTML = `<div class="login"><h2 style="margin:0 0 6px">Yönetici girişi</h2>
+  <div class="muted">Yönetici e-posta adresine giriş bağlantısı gönderilir.</div>
+  <input id="em" type="email" placeholder="ornek@eposta.com" autocomplete="email">
+  <button class="b-accent" id="send" style="width:100%">Giriş bağlantısı gönder</button>
+  <div id="msg" class="muted" style="margin-top:12px">${esc(msg)}</div></div>`;
+  document.getElementById("send").onclick = async () => {
+    const email = document.getElementById("em").value.trim().toLowerCase();
+    if (!email) return;
+    const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
+    document.getElementById("msg").innerHTML = error ? `<span class="err">${esc(error.message)}</span>` : "E-postana gelen bağlantıya bu tarayıcıda tıkla.";
+  };
+}
+
+async function signed(path) {
+  if (!path) return null;
+  const { data } = await sb.storage.from("media").createSignedUrl(path, 600);
+  return data?.signedUrl ?? null;
+}
+const avatar = (p) => p ? `https://xgrqowucwzlatrcvewuz.supabase.co/storage/v1/object/public/avatars/${p}` : null;
+
+function drawingSvg(d) {
+  if (!d || !d.paths) return "";
+  return `<svg viewBox="0 0 ${d.w} ${d.h}" width="220" style="background:${esc(d.bg || "#fff")};border-radius:10px;border:1px solid #eee">${d.paths.map((p) => `<path d="${esc(p.d)}" stroke="${esc(p.c)}" stroke-width="${Number(p.w) || 4}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}</svg>`;
+}
+
+async function renderTarget(it) {
+  const h = it.hedef;
+  if (!h) return `<div class="content muted">İçerik zaten silinmiş.</div>`;
+  if (it.target_type === "poll") {
+    const imgs = [h.gorsel, ...(h.secenek_gorselleri || [])].filter(Boolean);
+    const urls = await Promise.all(imgs.map(signed));
+    return `<div class="content"><b>${esc(h.soru)}</b>${h.urun ? `\nÜrün: ${esc(h.urun)}` : ""}${h.not ? `\n${esc(h.not)}` : ""}
+<div class="imgs">${urls.filter(Boolean).map((u) => `<img src="${u}">`).join("")}</div></div>
+<div class="row"><span class="pill">Yazar: @${esc(h.yazar)}</span><span class="pill">${esc(h.kitle)}</span>${h.gizli ? '<span class="pill red">Gizli</span>' : ""}</div>`;
+  }
+  if (it.target_type === "comment") {
+    let media = "";
+    if (h.tur === "photo") { const u = await signed(h.medya); if (u) media = `<div class="imgs"><img src="${u}"></div>`; }
+    if (h.tur === "voice") { const u = await signed(h.medya); if (u) media = `<audio controls src="${u}"></audio>`; }
+    if (h.tur === "drawing") media = drawingSvg(h.cizim);
+    return `<div class="content">${esc(h.metin || "")}${media}</div>
+<div class="row"><span class="pill">Yazar: @${esc(h.yazar)}</span><span class="pill">${esc(h.tur)}</span>${h.gizli ? '<span class="pill red">Gizli</span>' : ""}</div>`;
+  }
+  if (it.target_type === "user") {
+    const a = avatar(h.avatar);
+    return `<div class="content">${a ? `<img src="${a}" style="width:56px;height:56px;border-radius:28px;object-fit:cover;float:left;margin-right:10px">` : ""}<b>@${esc(h.kullanici)}</b> ${esc(h.ad || "")}\n${esc(h.hakkinda || "")}</div>`;
+  }
+  return `<div class="content"><b>${esc(h.ad)}</b>\n${esc(h.aciklama || "")}</div><div class="row"><span class="pill">Kurucu: @${esc(h.yazar)}</span></div>`;
+}
+
+async function act(it, action, btn) {
+  const label = { dismiss: "Şikayeti reddet ve içeriği yayında bırak", hide: "İçeriği gizle", delete: "İçeriği kalıcı olarak sil", ban: "Yazarı kalıcı olarak engelle ve tüm içeriğini gizle" }[action];
+  if (!confirm(label + "?")) return;
+  btn.disabled = true;
+  const { error } = await sb.rpc("admin_action", { p_type: it.target_type, p_id: it.target_id, p_action: action });
+  if (error) { alert(error.message); btn.disabled = false; return; }
+  load();
+}
+
+async function load() {
+  const [{ data: stats, error: e1 }, { data: list, error: e2 }] = await Promise.all([sb.rpc("admin_stats"), sb.rpc("admin_reports", { p_status: status })]);
+  if (e1 || e2) { app.innerHTML = `<div class="empty err">${esc((e1 || e2).message)}</div>`; return; }
+  const s = stats || {};
+  app.innerHTML = `<div class="stats">
+   <div class="stat"><b style="color:#FF3B30">${s.acik_sikayet ?? 0}</b><span>Açık şikayet</span></div>
+   <div class="stat"><b>${s.kullanici ?? 0}</b><span>Kullanıcı</span></div>
+   <div class="stat"><b>${s.yeni_kullanici_24s ?? 0}</b><span>Yeni kullanıcı (24 sa)</span></div>
+   <div class="stat"><b>${s.anket ?? 0}</b><span>Anket</span></div>
+   <div class="stat"><b>${s.anket_24s ?? 0}</b><span>Yeni anket (24 sa)</span></div>
+   <div class="stat"><b>${s.yorum_24s ?? 0}</b><span>Yeni yorum (24 sa)</span></div>
+   <div class="stat"><b>${s.gizlenen ?? 0}</b><span>Gizlenen içerik</span></div></div>
+  <div class="tabs"><button data-s="open" class="b-ghost ${status === "open" ? "on" : ""}">Açık şikayetler</button><button data-s="all" class="b-ghost ${status === "all" ? "on" : ""}">Tümü</button><button class="b-ghost" id="refresh">Yenile</button></div>
+  <div id="list"></div>`;
+  app.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => { status = b.dataset.s; load(); }));
+  document.getElementById("refresh").onclick = load;
+  const box = document.getElementById("list");
+  if (!list || !list.length) { box.innerHTML = `<div class="empty">Bekleyen şikayet yok.</div>`; return; }
+  for (const it of list) {
+    const el = document.createElement("div");
+    el.className = "card";
+    const reports = it.raporlar.map((r) => `<div>• <b>${esc(REASON[r.reason] || r.reason)}</b> · @${esc(r.reporter)} · ${new Date(r.created_at).toLocaleString("tr-TR")}${r.details ? ` · "${esc(r.details)}"` : ""}</div>`).join("");
+    el.innerHTML = `<div class="row"><span class="pill purple">${TYPE[it.target_type]}</span><span class="pill red">${it.adet} şikayet</span><span class="muted">${new Date(it.son).toLocaleString("tr-TR")}</span></div>
+      ${await renderTarget(it)}
+      <div class="reports">${reports}</div>
+      <div class="actions">
+        <button class="b-ghost" data-a="dismiss">Reddet (yayında kalsın)</button>
+        ${it.target_type === "poll" || it.target_type === "comment" ? '<button class="b-dark" data-a="hide">Gizle</button>' : ""}
+        <button class="b-red" data-a="delete">Sil</button>
+        <button class="b-red" data-a="ban">Yazarı engelle</button>
+      </div>`;
+    el.querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => act(it, b.dataset.a, b)));
+    box.appendChild(el);
+  }
+}
+
+async function start() {
+  const { data: { session } } = await sb.auth.getSession();
+  const out = document.getElementById("out");
+  if (!session) { out.hidden = true; document.getElementById("me").textContent = ""; return loginView(); }
+  document.getElementById("me").textContent = session.user.email || "";
+  out.hidden = false;
+  out.onclick = async () => { await sb.auth.signOut(); start(); };
+  const { data: ok } = await sb.rpc("is_admin");
+  if (!ok) { app.innerHTML = `<div class="empty">Bu hesabın yönetici yetkisi yok.</div>`; return; }
+  load();
+}
+sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_IN" || ev === "SIGNED_OUT") start(); });
+start();
+</script>
+</body></html>
