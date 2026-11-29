@@ -120,10 +120,20 @@ async function load() {
    <div class="stat"><b>${s.anket_24s ?? 0}</b><span>Yeni anket (24 sa)</span></div>
    <div class="stat"><b>${s.yorum_24s ?? 0}</b><span>Yeni yorum (24 sa)</span></div>
    <div class="stat"><b>${s.gizlenen ?? 0}</b><span>Gizlenen içerik</span></div></div>
+  <div class="card row" style="justify-content:space-between"><div><b>Zorunlu güncelleme</b><div class="muted">Bu sürümün altındaki uygulamalar açılışta güncellemeden devam edemez. Yeni sürüm App Store'a çıkınca kullanıcılara zaten güncelleme uyarısı gider.</div></div>
+   <div class="row"><input id="minv" style="width:110px;padding:8px;border-radius:10px;border:1px solid #E8E8ED" placeholder="1.0.0"><button class="b-dark" id="setmin">Kaydet</button></div></div>
   <div class="tabs"><button data-s="open" class="b-ghost ${status === "open" ? "on" : ""}">Açık şikayetler</button><button data-s="all" class="b-ghost ${status === "all" ? "on" : ""}">Tümü</button><button class="b-ghost" id="refresh">Yenile</button></div>
   <div id="list"></div>`;
   app.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => { status = b.dataset.s; load(); }));
   document.getElementById("refresh").onclick = load;
+  const { data: cfg } = await sb.from("app_config").select("value").eq("key", "ios_min_version").maybeSingle();
+  document.getElementById("minv").value = cfg?.value || "";
+  document.getElementById("setmin").onclick = async () => {
+    const v = document.getElementById("minv").value.trim();
+    if (!confirm(v + " altındaki tüm kullanıcılar güncellemeye zorlanacak. Emin misin?")) return;
+    const { error } = await sb.rpc("admin_set_config", { p_key: "ios_min_version", p_value: v });
+    alert(error ? error.message : "Kaydedildi");
+  };
   const box = document.getElementById("list");
   if (!list || !list.length) { box.innerHTML = `<div class="empty">Bekleyen şikayet yok.</div>`; return; }
   for (const it of list) {
