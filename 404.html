@@ -25,7 +25,7 @@ var STORE="https://apps.apple.com/tr/app/alay%C4%B1m-m%C4%B1/id6840403046";
 var p=location.pathname.replace(/^\/alayimmi/,'').split('/').filter(Boolean);var k=p[0],id=(p[1]||'').replace(/[^A-Za-z0-9-]/g,'');var u=null;
 var t=document.getElementById('t'),d=document.getElementById('d');
 if(k==='p'&&id){u='alayimmi://poll/'+id;t.textContent='Arkadaşın sana soruyor: Alayım mı?';d.textContent='Oy vermek ve yorumları görmek için uygulamada aç. Uygulama yüklü değilse App Store açılır.';}
-else if(k==='g'&&id){u='alayimmi://group/join?code='+id;t.textContent='Bir gruba davet edildin';d.textContent='Davet kodun: '+id+'. Uygulamayı indir, aç ve Gruplar > Koda katıl ekranına bu kodu gir. Uygulama yüklüyse doğrudan açılır.';}
+else if(k==='g'&&id){u='alayimmi://group/join?code='+id;t.textContent='Bir gruba davet edildin';d.textContent='Davet kodun: '+id+'. Uygulamayı indir, aç ve Gruplar > Kodla katıl ekranına bu kodu gir. Uygulama yüklüyse doğrudan açılır.';}
 else{location.replace(STORE);return;}
 var openBtn=document.getElementById('open');openBtn.href=u;
 var ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
