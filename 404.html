@@ -1,5 +1,6 @@
 <!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Alayım mı? · Alayım mı?</title><meta name="description" content="Almadan önce bir daha düşün. Arkadaşlarına sor: Alayım mı?">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Alayım mı?"><meta property="og:title" content="Arkadaşın sana soruyor: Alayım mı?"><meta property="og:description" content="Oyunu ver, o karar versin. Uygulama gerekmez."><meta property="og:image" content="https://udyote.github.io/alayimmi/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta name="apple-itunes-app" content="app-id=6840403046"><link rel="icon" href="/alayimmi/icon.png"><style>
 :root{color-scheme:light dark;--bg:#F2F2F7;--card:#fff;--text:#1C1C1E;--sec:rgba(60,60,67,.62);--acc:#FF6B3D;--sep:rgba(60,60,67,.18)}
 @media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1C1C1E;--text:#fff;--sec:rgba(235,235,245,.6);--acc:#FF7A50;--sep:rgba(84,84,88,.6)}}
@@ -15,22 +16,43 @@ nav{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 18px;font-size:15px}
 .hero h1{font-size:40px;margin:.4em 0 .2em}.hero p{color:var(--sec);font-size:19px;max-width:480px;margin:0 auto}
 .btn{display:inline-block;margin:18px 6px 0;padding:13px 22px;border-radius:12px;background:var(--acc);color:#fff;font-weight:600}
 .btn.alt{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}
+.opts{display:grid;gap:10px;max-width:420px;margin:22px auto 0}.opt{display:block;width:100%;padding:14px 16px;border-radius:12px;border:1px solid var(--sep);background:var(--card);color:var(--text);font:inherit;font-weight:600;cursor:pointer;text-align:left}.opt:active{opacity:.6}.opt small{display:block;font-weight:400;color:var(--sec);font-size:14px}.price{color:var(--acc);font-weight:700}.done{margin-top:18px;font-weight:600}
 footer{margin-top:28px;text-align:center;color:var(--sec);font-size:13px}</style></head><body><div class="wrap"><nav><a href="/alayimmi/">Ana sayfa</a><a href="/alayimmi/gizlilik">Gizlilik</a><a href="/alayimmi/kvkk">KVKK</a><a href="/alayimmi/kosullar">Kullanım Koşulları</a><a href="/alayimmi/topluluk">Topluluk Kuralları</a><a href="/alayimmi/destek">Destek</a><a href="/alayimmi/hesap-silme">Hesap silme</a></nav>
 <div class="win"><div class="bar"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i><span>Alayım mı?</span></div>
 <div class="doc"><div class="hero"><img src="/alayimmi/icon.png" alt=""><h1 id="t">Alayım mı?</h1><p id="d">Bu bağlantıyı uygulamada aç.</p>
 <a class="btn" id="open" href="https://apps.apple.com/tr/app/alay%C4%B1m-m%C4%B1/id6840403046">Uygulamada aç</a><a class="btn alt" id="store" href="https://apps.apple.com/tr/app/alay%C4%B1m-m%C4%B1/id6840403046">App Store'dan indir</a>
 <p id="hint" style="font-size:14px;margin-top:18px"></p></div>
+<div class="opts" id="opts" hidden></div><p class="done" id="done" hidden></p>
 <script>(function(){
 var STORE="https://apps.apple.com/tr/app/alay%C4%B1m-m%C4%B1/id6840403046";
+var API="https://xgrqowucwzlatrcvewuz.supabase.co/rest/v1/rpc/";
+var KEY="sb_publishable_JtvCCyUYJZntZtMRt9tZkw_1Lhwt57e";
+var $=function(i){return document.getElementById(i)};
 var p=location.pathname.replace(/^\/alayimmi/,'').split('/').filter(Boolean);var k=p[0],id=(p[1]||'').replace(/[^A-Za-z0-9-]/g,'');var u=null;
-var t=document.getElementById('t'),d=document.getElementById('d');
-if(k==='p'&&id){u='alayimmi://poll/'+id;t.textContent='Arkadaşın sana soruyor: Alayım mı?';d.textContent='Oy vermek ve yorumları görmek için uygulamada aç. Uygulama yüklü değilse App Store açılır.';}
-else if(k==='g'&&id){u='alayimmi://group/join?code='+id;t.textContent='Bir gruba davet edildin';d.textContent='Davet kodun: '+id+'. Uygulamayı indir, aç ve Gruplar > Kodla katıl ekranına bu kodu gir. Uygulama yüklüyse doğrudan açılır.';}
-else{location.replace(STORE);return;}
-var openBtn=document.getElementById('open');openBtn.href=u;
+var t=$('t'),d=$('d');
 var ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-if(!ios){document.getElementById('hint').textContent='Alayım mı? şimdilik yalnızca iPhone için var.';return;}
-var left=false;document.addEventListener('visibilitychange',function(){if(document.hidden)left=true;});window.addEventListener('pagehide',function(){left=true;});
-setTimeout(function(){location.href=u;},100);
-setTimeout(function(){if(!left&&!document.hidden)location.href=STORE;},1600);
+function rpc(fn,body){return fetch(API+fn,{method:'POST',headers:{'apikey':KEY,'content-type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw j;return j})})}
+function deviceKey(){try{var v=localStorage.getItem('alayimmi.wk');if(!v){v=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());localStorage.setItem('alayimmi.wk',v)}return v}catch(e){return 'anon-'+Date.now()+'-'+Math.random().toString(36).slice(2)}}
+function tl(n){try{return new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY',maximumFractionDigits:2}).format(n)}catch(e){return n+' TL'}}
+var LABEL={buy:'Al',dont_buy:'Alma',undecided:'Kararsızım',none:'Hiçbirini alma'};
+function tryApp(){if(!ios||!u)return;var left=false;document.addEventListener('visibilitychange',function(){if(document.hidden)left=true});setTimeout(function(){location.href=u},100);return function(){return left}}
+function fallbackStore(){if(!ios)return;var left=false;document.addEventListener('visibilitychange',function(){if(document.hidden)left=true});window.addEventListener('pagehide',function(){left=true});setTimeout(function(){location.href=u},100);setTimeout(function(){if(!left&&!document.hidden)location.href=STORE},1600)}
+if(k==='p'&&id){
+  u='alayimmi://poll/'+id;$('open').href=u;
+  t.textContent='Arkadaşın sana soruyor: Alayım mı?';d.textContent='Yükleniyor…';
+  rpc('web_poll',{p_poll:id}).then(function(j){
+    if(!j||!j.available){d.textContent='Bu anket yalnızca uygulamada görülebilir. Uygulama yüklü değilse App Store açılır.';fallbackStore();return}
+    t.textContent=j.question;
+    d.innerHTML='';var who=document.createElement('span');who.textContent=(j.author||'Arkadaşın')+' soruyor';d.appendChild(who);
+    if(j.product_title){d.appendChild(document.createElement('br'));var pt=document.createElement('span');pt.textContent=j.product_title;d.appendChild(pt);if(j.price!=null){var pr=document.createElement('span');pr.className='price';pr.textContent='  '+tl(j.price);d.appendChild(pr)}}
+    if(!j.open){$('done').hidden=false;$('done').textContent='Oylama sona erdi. Sonuçları uygulamada görebilirsin.';return}
+    var box=$('opts');box.hidden=false;
+    (j.options||[]).forEach(function(o){var b=document.createElement('button');b.className='opt';b.textContent=o.kind==='product'?o.title:(LABEL[o.kind]||o.title);if(o.kind==='product'&&o.price!=null){var s=document.createElement('small');s.textContent=tl(o.price);b.appendChild(s)}
+      b.onclick=function(){Array.prototype.forEach.call(box.children,function(x){x.disabled=true});rpc('web_vote',{p_poll:id,p_option:o.id,p_key:deviceKey()}).then(function(){box.hidden=true;$('done').hidden=false;$('done').textContent='Oyun alındı, teşekkürler! Sonuçları görmek ve sen de sormak için Alayım mı?\'yı indir.'}).catch(function(e){Array.prototype.forEach.call(box.children,function(x){x.disabled=false});$('done').hidden=false;$('done').textContent=(e&&/anket_bitti/.test(e.message||''))?'Oylama sona erdi.':'Oy gönderilemedi, tekrar dene.'})};
+      box.appendChild(b)});
+    $('hint').textContent=ios?'Uygulama yüklüyse “Uygulamada aç”a dokun.':'Alayım mı? şimdilik yalnızca iPhone için var.';
+  }).catch(function(){d.textContent='Bu anketi uygulamada aç. Uygulama yüklü değilse App Store açılır.';fallbackStore()});
+}
+else if(k==='g'&&id){u='alayimmi://group/join?code='+id;$('open').href=u;t.textContent='Bir gruba davet edildin';d.textContent='Davet kodun: '+id+'. Uygulamayı indir, aç ve Gruplar > Kodla katıl ekranına bu kodu gir. Uygulama yüklüyse doğrudan açılır.';if(!ios){$('hint').textContent='Alayım mı? şimdilik yalnızca iPhone için var.'}else fallbackStore()}
+else{location.replace(STORE)}
 })();</script></div></div><footer>© 2026 Uğur Deniz Yavuz · <a href="mailto:ugurdenizyavuz1@gmail.com">ugurdenizyavuz1@gmail.com</a></footer></div></body></html>
